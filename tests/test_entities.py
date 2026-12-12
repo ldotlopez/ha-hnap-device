@@ -17,6 +17,7 @@ from custom_components.hnap_device.binary_sensor import HNAPWater
 from custom_components.hnap_device.camera import HNAPCamera
 from custom_components.hnap_device.coordinator import HNapCoordinator
 from custom_components.hnap_device.diagnostics import (
+    _read_actions,
     async_get_config_entry_diagnostics,
 )
 from custom_components.hnap_device.entity import build_device_info
@@ -236,7 +237,15 @@ class TestWater(unittest.IsolatedAsyncioTestCase):
 class TestDiagnostics(unittest.IsolatedAsyncioTestCase):
     async def test_redacts_credentials_and_identifiers(self):
         coordinator = SimpleNamespace(
-            device=SimpleNamespace(device_type=hnap.DeviceType.SIREN),
+            device=SimpleNamespace(
+                device_type=hnap.DeviceType.SIREN,
+                soap_client=SimpleNamespace(
+                    device_actions=AsyncMock(
+                        return_value=["Reboot", "GetModuleSOAPActions"]
+                    ),
+                    module_actions=AsyncMock(return_value="GetSirenAlarmSettings"),
+                ),
+            ),
             connected=True,
             last_update_success=True,
             data={"siren": False, "siren_settings": _siren_settings()},
@@ -266,6 +275,41 @@ class TestDiagnostics(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             result["data"]["siren_settings"]["supported_sounds"], ["fire", "beep"]
         )
+        self.assertEqual(
+            result["actions"],
+            {
+                "device": ["GetModuleSOAPActions", "Reboot"],
+                "modules": {"1": ["GetSirenAlarmSettings"]},
+            },
+        )
+        entry.runtime_data.coordinator.device.soap_client.module_actions.assert_awaited_once_with(
+            ModuleID="1"
+        )
+
+    async def test_actions_report_errors_instead_of_failing(self):
+        device = SimpleNamespace(
+            soap_client=SimpleNamespace(
+                device_actions=AsyncMock(side_effect=TimeoutError())
+            )
+        )
+
+        self.assertEqual(
+            await _read_actions(device, ["Audio Renderer"]),
+            {"error": "TimeoutError"},
+        )
+
+    async def test_modules_skipped_when_not_listed(self):
+        soap_client = SimpleNamespace(
+            device_actions=AsyncMock(return_value=["Reboot"]),
+            module_actions=AsyncMock(),
+        )
+
+        result = await _read_actions(
+            SimpleNamespace(soap_client=soap_client), ["Camera"]
+        )
+
+        self.assertEqual(result, {"device": ["Reboot"], "modules": {}})
+        soap_client.module_actions.assert_not_awaited()
 
 
 if __name__ == "__main__":

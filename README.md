@@ -123,8 +123,9 @@ Home Assistant on the local network, and that its configured credentials are
 still valid.
 
 When reporting a problem, attach the device's diagnostics (device page, **⋮ >
-Download diagnostics**): they contain the device settings and last poll, with
-credentials, host, MAC address and device name removed.
+Download diagnostics**): they contain the device settings, the last poll and
+the HNAP actions the device supports, with credentials, host, MAC address and
+device name removed.
 
 
 ### Debug logging
