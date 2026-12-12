@@ -4,6 +4,9 @@
 [![Validate with hassfest](https://github.com/ldotlopez/ha-hnap-device/actions/workflows/hassfest.yml/badge.svg)](https://github.com/ldotlopez/ha-hnap-device/actions/workflows/hassfest.yml)
 [![Validate with HACS](https://github.com/ldotlopez/ha-hnap-device/actions/workflows/hacs.yml/badge.svg)](https://github.com/ldotlopez/ha-hnap-device/actions/workflows/hacs.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/ldotlopez/ha-hnap-device?include_prereleases)](https://github.com/ldotlopez/ha-hnap-device/releases)
+[![CI](https://github.com/ldotlopez/ha-hnap-device/actions/workflows/ci.yml/badge.svg)](https://github.com/ldotlopez/ha-hnap-device/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/ldotlopez/ha-hnap-device)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-zepolson-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/zepolson)
 
 This project brings supported HNAP devices into Home Assistant, so you can use
 them in your home alongside your other smart devices. Communication takes

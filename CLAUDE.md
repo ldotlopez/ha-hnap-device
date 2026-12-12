@@ -1,4 +1,4 @@
-# Copilot instructions
+# CLAUDE.md
 
 ## Project overview
 
@@ -18,7 +18,7 @@ Use Python 3.13.2 or later; `.python-version` pins 3.13.2. `uv sync` installs th
 - Run hooks on changed files: `uv run pre-commit run --files custom_components/hnap_device/<file>`
 - Run an individual hook on changed files, for example: `uv run pre-commit run black --files custom_components/hnap_device/<file>` (also available: `isort`, `pyupgrade`, `check-json`, and other hooks in `.pre-commit-config.yaml`)
 
-Run the focused unit suite with `uv run python -m unittest discover -s tests -v`. CI runs Home Assistant `hassfest` and HACS validation; CodeQL performs Python analysis.
+Run the focused unit suite with `uv run python -m unittest discover -s tests -v`. CI (`.github/workflows/ci.yml`, job `Test`) runs this suite on every pull request and push to `main`; separate workflows run Home Assistant `hassfest` and HACS validation. The `main` ruleset requires `Test` to pass, and Renovate automerges green patch/minor updates.
 
 ## Repository conventions
 
@@ -28,4 +28,6 @@ Run the focused unit suite with `uv run python -m unittest discover -s tests -v`
 - Keep user-facing config-flow text in `strings.json` and translated files under `translations/`; keep service fields and targeting documented in `services.yaml`.
 - Keep the README overview focused on the project and supported devices. Put technical behavior, usage details, and troubleshooting guidance in dedicated sections rather than the introduction.
 - The integration manifest controls its external `hnap` dependency and Home Assistant integration metadata; update its version consistently with the project/release version when preparing a release.
+- Releases are made by pushing a `v*` tag (e.g. `v2.0.2`). `.github/workflows/release.yml` fails unless the tag (minus `v`) equals both `pyproject.toml` `[project].version` and `manifest.json` `version`, then creates the GitHub release with generated notes.
+- Every entry in `[dependency-groups]` keeps a lower bound and a cap below the next major (e.g. `pre-commit>=4.7,<5`), or an exact pin. Renovate only tracks bounded dependencies, and the cap keeps automerged lock-file maintenance from pulling in a new major; majors arrive as separate PRs for review. Relock with `uvx --from uv@latest uv lock`.
 - Do not sign commits or add attribution trailers: do not enable or request GPG/SSH commit signing, add `Signed-off-by` or `Co-authored-by` trailers, or use `--signoff`.
