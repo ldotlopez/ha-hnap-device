@@ -25,7 +25,7 @@ Repository = "https://github.com/ldotlopez/ha-hnap-device.git"
 
 [dependency-groups]
 dev = [
-    "hnap>=2.2.0,<3.0.0",
+    "hnap>=2.3.0,<3.0.0",
     # Home Assistant installs these for its camera and stream components;
     # the camera tests import them.
     "numpy>=2.3,<3",

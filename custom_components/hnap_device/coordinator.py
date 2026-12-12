@@ -108,6 +108,10 @@ class HNapCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["siren_settings"] = settings
         if self.device.device_type == hnap.DeviceType.MOTION:
             data["motion"] = bool(await self.device.is_active())
+        if self.device.device_type == hnap.DeviceType.WATER:
+            # Raises on an unexpected answer, so the sensor turns unavailable
+            # rather than reading "dry".
+            data["water"] = await self.device.is_active()
         if self.device.device_type == hnap.DeviceType.CAMERA:
             # Cameras have no HNAP state to read; this checks reachability
             # and the login, so the camera entity becomes unavailable too.

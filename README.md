@@ -19,6 +19,14 @@ no cloud service, and checks it every 30 seconds.
 | Motion sensor | D-Link DCH-S150 | Motion binary sensor |
 | Siren | D-Link DCH-S220 | Siren with tones, volume and duration |
 | Webcam | D-Link DCS-935L | Camera with snapshots and live view (RTSP H.264 stream) |
+| Water leak detector (experimental) | D-Link DCH-S160 | Moisture binary sensor |
+
+Water leak detector support is **experimental**: it is built from published
+device data and has not been confirmed on a real DCH-S160 yet. An answer the
+integration does not understand makes the sensor unavailable rather than
+"dry", but until it is confirmed, keep the detector's own alarm and do not rely
+on Home Assistant as your only leak warning. If you own one, please test it
+and report back (see [Unsupported devices](#unsupported-devices)).
 
 Every device also gets a diagnostic **Connection** sensor, and devices that
 support it a **Reboot** button. Other HNAP devices may work if they report one

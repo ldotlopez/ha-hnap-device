@@ -39,6 +39,16 @@ class HNAPMotion(HNapEntity, BinarySensorEntity):
         return self.coordinator.data.get("motion")
 
 
+class HNAPWater(HNapEntity, BinarySensorEntity):
+    """Water leak detector (experimental: not yet tested on hardware)."""
+
+    _attr_device_class = BinarySensorDeviceClass.MOISTURE
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.data.get("water")
+
+
 class HNAPConnection(HNapEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -70,6 +80,14 @@ async def async_setup_entry(
     if data.device.device_type == hnap.DeviceType.MOTION:
         entities.append(
             HNAPMotion(
+                data.coordinator,
+                unique_id=f"{config_entry.entry_id}-{Platform.BINARY_SENSOR}",
+                device_info=data.device_info,
+            )
+        )
+    if data.device.device_type == hnap.DeviceType.WATER:
+        entities.append(
+            HNAPWater(
                 data.coordinator,
                 unique_id=f"{config_entry.entry_id}-{Platform.BINARY_SENSOR}",
                 device_info=data.device_info,

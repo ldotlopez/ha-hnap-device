@@ -1009,7 +1009,7 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "hnap", specifier = ">=2.2.0,<3.0.0" },
+    { name = "hnap", specifier = ">=2.3.0,<3.0.0" },
     { name = "homeassistant", specifier = "==2026.12.2" },
     { name = "numpy", specifier = ">=2.3,<3" },
     { name = "pre-commit", specifier = ">=4.7,<5" },
@@ -1084,15 +1084,15 @@ wheels = [
 
 [[package]]
 name = "hnap"
-version = "2.2.0"
+version = "2.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "xmltodict" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/db/9b/676f86956d532d6f5d7cc1c76c9da3172eaa38a999068cbb83c4d5659698/hnap-2.2.0.tar.gz", hash = "sha256:3c3596a4f4ec5c6b6678847e93a1b6c444b9d1d988d8b3aa7f01547f114a8ca3", size = 41864, upload-time = "2026-12-12T17:44:35.747Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1a/a9/f53c923d401ea3915c4b31efd0959e510e07d54a6a75fdd549fdcbb03a27/hnap-2.3.0.tar.gz", hash = "sha256:ccebc3975f7f2741dab965a2697885ceef76ee8e6e89a019d23ea41463753bef", size = 43171, upload-time = "2026-12-12T18:28:07.353Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/02/ff1cd6a486e31a24052831df23deb4c2d09de0938ffc48a7cdb360e07ae0/hnap-2.2.0-py3-none-any.whl", hash = "sha256:33726a6b6f612fa65b6a6438f412a2bc3695503a8d24f12f14e29629ccee462f", size = 37485, upload-time = "2026-12-12T17:44:34.82Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/28/a149796ce2a98e81432c35b2d8838a612a83b9b45ffa8c8dbfa92a768f19/hnap-2.3.0-py3-none-any.whl", hash = "sha256:d669dcf3a18164546072edbe277c15222a4e06da31edf3972a509c772ceb47bc", size = 37966, upload-time = "2026-12-12T18:28:06.254Z" },
 ]
 
 [[package]]

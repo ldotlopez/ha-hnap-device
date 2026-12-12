@@ -6,11 +6,14 @@ from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import aiohttp
 import hnap
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.camera import CameraEntityFeature
 from homeassistant.components.siren import ATTR_DURATION, ATTR_TONE, ATTR_VOLUME_LEVEL
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from custom_components.hnap_device.binary_sensor import HNAPWater
 from custom_components.hnap_device.camera import HNAPCamera
 from custom_components.hnap_device.coordinator import HNapCoordinator
 from custom_components.hnap_device.diagnostics import (
@@ -194,6 +197,40 @@ class TestCameraPolling(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(await coordinator._async_update_data(), {"camera": True})
         coordinator.device.soap_client.device_info.assert_awaited_once_with()
+
+
+class TestWater(unittest.IsolatedAsyncioTestCase):
+    def _coordinator(self):
+        coordinator = object.__new__(HNapCoordinator)
+        coordinator.name = "DCH-S160 (water.local)"
+        coordinator.device = Mock()
+        coordinator.device.device_type = hnap.DeviceType.WATER
+        coordinator.connected = False
+        coordinator._connection_issue_created = False
+        return coordinator
+
+    async def test_poll_reads_water_state(self):
+        coordinator = self._coordinator()
+        coordinator.device.is_active = AsyncMock(return_value=True)
+
+        self.assertEqual(await coordinator._async_update_data(), {"water": True})
+
+    async def test_unexpected_answer_is_not_read_as_dry(self):
+        coordinator = self._coordinator()
+        coordinator.device.is_active = AsyncMock(
+            side_effect=hnap.MethodCallError("Unexpected water detector state")
+        )
+        coordinator._async_mark_connection_lost = Mock()
+
+        with self.assertRaises(UpdateFailed):
+            await coordinator._async_update_data()
+
+    def test_entity_is_moisture_sensor(self):
+        entity = object.__new__(HNAPWater)
+        entity.coordinator = SimpleNamespace(data={"water": False})
+
+        self.assertEqual(entity.device_class, BinarySensorDeviceClass.MOISTURE)
+        self.assertIs(entity.is_on, False)
 
 
 class TestDiagnostics(unittest.IsolatedAsyncioTestCase):
