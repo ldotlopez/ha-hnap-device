@@ -21,6 +21,7 @@
 import logging
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -47,6 +48,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     _LOGGER.warning(
-        "%s: camera entities are not supported yet; no camera entity was added",
+        "%s (%s): camera entities are not supported yet; no camera entity was added",
         config_entry.title,
+        config_entry.data[CONF_HOST],
     )

@@ -2,7 +2,7 @@
 
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import aiohttp
 import hnap
@@ -12,10 +12,10 @@ from homeassistant.const import (
     CONF_USERNAME,
     Platform,
 )
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
-from custom_components.hnap_device import handle_service_call
+from custom_components.hnap_device import async_setup_entry, handle_service_call
 from custom_components.hnap_device.config_flow import (
     CannotConnect,
     InvalidDeviceType,
@@ -245,6 +245,54 @@ class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
             await self.coordinator._async_update_data()
 
         self.assertEqual(str(ctx.exception), "TimeoutError")
+
+
+class TestCoordinatorName(unittest.TestCase):
+    def test_name_identifies_model_and_host(self):
+        entry = MagicMock(
+            entry_id="e", title="DCH-S220", data={CONF_HOST: "siren.local"}
+        )
+
+        coordinator = HNapCoordinator(MagicMock(), entry, Mock())
+
+        self.assertEqual(coordinator.name, "DCH-S220 (siren.local)")
+
+
+class TestSetupNotReady(unittest.IsolatedAsyncioTestCase):
+    async def test_first_refresh_failure_names_host_and_cause(self):
+        entry = SimpleNamespace(
+            entry_id="e",
+            title="DCH-S220",
+            data={CONF_HOST: "siren.local", CONF_PLATFORMS: []},
+            runtime_data=None,
+        )
+        device = Mock()
+        device.close = AsyncMock()
+        device.get_info = AsyncMock(return_value={})
+        not_ready = ConfigEntryNotReady()
+        not_ready.__cause__ = UpdateFailedUnreachable("TimeoutError")
+        coordinator = Mock()
+        coordinator.async_config_entry_first_refresh = AsyncMock(side_effect=not_ready)
+
+        with (
+            patch(
+                "custom_components.hnap_device.async_create_device",
+                AsyncMock(return_value=device),
+            ),
+            patch(
+                "custom_components.hnap_device._async_add_button_platform",
+                AsyncMock(),
+            ),
+            patch(
+                "custom_components.hnap_device.HNapCoordinator",
+                return_value=coordinator,
+            ),
+            self.assertRaises(ConfigEntryNotReady) as ctx,
+        ):
+            await async_setup_entry(Mock(), entry)
+
+        self.assertEqual(str(ctx.exception), "Cannot reach siren.local: TimeoutError")
+        device.close.assert_awaited_once_with()
 
 
 class TestDescribeError(unittest.TestCase):

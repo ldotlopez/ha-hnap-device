@@ -51,6 +51,25 @@ If the device remains unavailable, check that it is powered on, reachable from
 Home Assistant on the local network, and that its configured credentials are
 still valid.
 
+### Debug logging
+
+The Home Assistant log shows one message when a device becomes unavailable and
+another when it recovers, both naming the device as `<model> (<host>)`. For a
+detailed trace, enable debug logging for the integration and the `hnap` client
+library in `configuration.yaml`:
+
+```yaml
+logger:
+  logs:
+    custom_components.hnap_device: debug
+    hnap: debug
+```
+
+The debug log shows every poll and retry, each HNAP request with its HTTP
+status and duration, logins, and sessions the device rejected after a reboot.
+Passwords and request contents are never logged. You can also enable it
+temporarily from the integration page with **Enable debug logging**.
+
 ## AI-assisted development
 
 This is a small side project, and the time available to work on it is limited. AI tools are used to assist with some development tasks, but the integration is not developed entirely by AI.

@@ -72,7 +72,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: HNapConfigEntry) -> bool
         await _async_add_button_platform(hass, entry, device)
         device_info = await device.get_info()
         coordinator = HNapCoordinator(hass, entry, device)
-        await coordinator.async_config_entry_first_refresh()
+        try:
+            await coordinator.async_config_entry_first_refresh()
+        except ConfigEntryNotReady as err:
+            # Home Assistant gives no reason for wrapped errors; name the cause.
+            raise ConfigEntryNotReady(
+                f"Cannot reach {entry.data[CONF_HOST]}: "
+                f"{err.__cause__ or 'unknown error'}"
+            ) from err
         entry.runtime_data = HNapData(device_info=device_info, coordinator=coordinator)
         await hass.config_entries.async_forward_entry_setups(
             entry, _entry_platforms(entry)
