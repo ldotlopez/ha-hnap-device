@@ -189,10 +189,9 @@ class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, {"siren": True})
         self.assertIs(self.coordinator.device, replacement)
         self.assertTrue(self.coordinator.connected)
-        create_session.assert_called_once_with(
-            self.coordinator.hass,
-            middlewares=(_async_close_connection_middleware,),
-        )
+        # The Connection: close middleware is disabled for now (see issue #24);
+        # restore `middlewares=(_async_close_connection_middleware,)` if re-enabled.
+        create_session.assert_called_once_with(self.coordinator.hass)
         create_device.assert_awaited_once_with(
             self.coordinator.hass,
             self.coordinator.entry.data,
