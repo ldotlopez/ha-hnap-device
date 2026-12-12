@@ -38,7 +38,9 @@ class HNapEntity(CoordinatorEntity[HNapCoordinator]):
     ):
         super().__init__(coordinator)
         self._attr_unique_id = unique_id
-        self._attr_name = name
+        if name is not None or getattr(self, "_attr_translation_key", None) is None:
+            # An explicit None name would override the translated entity name.
+            self._attr_name = name
         self._attr_device_info = DeviceInfo(
             identifiers={("mac", device_info["DeviceMacId"])},
             connections={

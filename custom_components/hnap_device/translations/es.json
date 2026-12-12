@@ -9,6 +9,11 @@
     }
   },
   "entity": {
+    "button": {
+      "reboot": {
+        "name": "Reiniciar"
+      }
+    },
     "binary_sensor": {
       "connection": {
         "name": "Conexi\u00f3n"

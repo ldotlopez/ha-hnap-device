@@ -19,7 +19,7 @@ Known tested devices:
 - D-Link Motion Sensor (DCH-S150)
 - D-Link Siren Device (DCH-S220)
 
-The available entities depend on the device: motion sensors provide a motion sensor, and sirens can be controlled from Home Assistant.
+The available entities depend on the device: motion sensors provide a motion sensor, and sirens can be controlled from Home Assistant. Devices that support it also get a **Reboot** button.
 
 ## Installation and configuration
 
@@ -43,6 +43,9 @@ the integration retries the connection every 30 seconds. The diagnostic
 **Connection** binary sensor remains available to show whether communication is
 restored. Home Assistant also displays a Repair notification explaining the
 connection loss; it is cleared automatically after communication is restored.
+
+After a device reboot the integration logs in again automatically. If a device
+misbehaves, the **Reboot** button can restart it.
 
 If the device remains unavailable, check that it is powered on, reachable from
 Home Assistant on the local network, and that its configured credentials are

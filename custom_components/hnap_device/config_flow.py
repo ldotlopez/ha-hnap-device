@@ -69,6 +69,20 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     try:
         device = await async_create_device(hass, data)
         info = await device.get_info()
+        try:
+            actions = await device.soap_client.device_actions()
+        except (
+            aiohttp.ClientError,
+            hnap.MethodCallError,
+            hnap.AuthenticationError,
+            OSError,
+            TimeoutError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ) as err:
+            _LOGGER.debug("Could not check for the Reboot action (%s)", err)
+            actions = []
     except hnap.AuthenticationError as err:
         raise InvalidAuth() from err
     except (aiohttp.ClientError, hnap.MethodCallError, OSError, TimeoutError) as err:
@@ -84,6 +98,9 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         platforms.append(Platform.CAMERA)
     if device.device_type == hnap.DeviceType.SIREN:
         platforms.append(Platform.SIREN)
+
+    if "Reboot" in actions:
+        platforms.append(Platform.BUTTON)
 
     return {
         CONF_NAME: info["ModelName"],

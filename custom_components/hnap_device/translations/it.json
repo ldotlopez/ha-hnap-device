@@ -30,6 +30,11 @@
     "flow_title": "{name}"
   },
   "entity": {
+    "button": {
+      "reboot": {
+        "name": "Riavvia"
+      }
+    },
     "binary_sensor": {
       "connection": {
         "name": "Connessione"

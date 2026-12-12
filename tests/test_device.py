@@ -12,18 +12,17 @@ from homeassistant.const import (
     CONF_USERNAME,
     Platform,
 )
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from custom_components.hnap_device import handle_service_call
 from custom_components.hnap_device.config_flow import (
     CannotConnect,
     InvalidDeviceType,
     validate_input,
 )
 from custom_components.hnap_device.const import CONF_PLATFORMS
-from custom_components.hnap_device.coordinator import (
-    HNapCoordinator,
-    _async_close_connection_middleware,
-)
+from custom_components.hnap_device.coordinator import HNapCoordinator
 from custom_components.hnap_device.device import async_create_device
 
 
@@ -87,6 +86,7 @@ class TestAsyncDeviceFactory(unittest.IsolatedAsyncioTestCase):
             }
         )
         device.close = AsyncMock()
+        device.soap_client.device_actions = AsyncMock(return_value=["Reboot"])
         data = {
             CONF_HOST: "device.local",
             CONF_USERNAME: "admin",
@@ -102,11 +102,34 @@ class TestAsyncDeviceFactory(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(
             result[CONF_PLATFORMS],
-            [Platform.BINARY_SENSOR, Platform.SIREN],
+            [Platform.BINARY_SENSOR, Platform.SIREN, Platform.BUTTON],
         )
         self.assertEqual(result[CONF_HOST], data[CONF_HOST])
         device.get_info.assert_awaited_once_with()
         device.close.assert_awaited_once_with()
+
+    async def test_validate_input_omits_button_without_reboot_action(self):
+        device = Mock()
+        device.device_type = hnap.DeviceType.SIREN
+        device.get_info = AsyncMock(
+            return_value={"ModelName": "Device", "DeviceMacId": "00:11:22:33:44:55"}
+        )
+        device.close = AsyncMock()
+        device.soap_client.device_actions = AsyncMock(return_value=["GetSiren"])
+
+        with patch(
+            "custom_components.hnap_device.config_flow.async_create_device",
+            new_callable=AsyncMock,
+            return_value=device,
+        ):
+            result = await validate_input(
+                Mock(),
+                {CONF_HOST: "h", CONF_USERNAME: "admin", CONF_PASSWORD: "secret"},
+            )
+
+        self.assertEqual(
+            result[CONF_PLATFORMS], [Platform.BINARY_SENSOR, Platform.SIREN]
+        )
 
     async def test_validate_input_maps_factory_type_error(self):
         with patch(
@@ -158,108 +181,40 @@ class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
         self.coordinator.device.is_playing.assert_awaited_once_with()
         self.assertTrue(self.coordinator.connected)
 
-    async def test_recreates_device_and_retries_poll_after_transport_failure(self):
-        self.coordinator.device.is_playing = AsyncMock(
-            side_effect=aiohttp.ClientError("device unavailable")
+    async def test_retries_poll_once_on_same_device(self):
+        device = self.coordinator.device
+        device.is_playing = AsyncMock(
+            side_effect=[aiohttp.ClientError("device unavailable"), True]
         )
         self.coordinator.hass = Mock()
         self.coordinator.entry = SimpleNamespace(entry_id="entry", data={})
-        self.coordinator._recovery_http_client = None
-        session = Mock()
-        replacement = object.__new__(hnap.Siren)
-        replacement.device_type = hnap.DeviceType.SIREN
-        replacement.is_playing = AsyncMock(return_value=True)
 
         with (
             patch(
-                "custom_components.hnap_device.coordinator.async_create_clientsession",
-                return_value=session,
-            ) as create_session,
-            patch(
-                "custom_components.hnap_device.coordinator.async_create_device",
-                new_callable=AsyncMock,
-                return_value=replacement,
-            ) as create_device,
-            patch(
                 "custom_components.hnap_device.coordinator.async_create_issue"
             ) as create_issue,
+            patch("custom_components.hnap_device.device.async_get_clientsession") as s,
         ):
             result = await self.coordinator._async_update_data()
 
         self.assertEqual(result, {"siren": True})
-        self.assertIs(self.coordinator.device, replacement)
+        self.assertIs(self.coordinator.device, device)
+        self.assertEqual(device.is_playing.await_count, 2)
         self.assertTrue(self.coordinator.connected)
-        # The Connection: close middleware is disabled for now (see issue #24);
-        # restore `middlewares=(_async_close_connection_middleware,)` if re-enabled.
-        create_session.assert_called_once_with(self.coordinator.hass)
-        create_device.assert_awaited_once_with(
-            self.coordinator.hass,
-            self.coordinator.entry.data,
-            http_client=session,
-        )
         create_issue.assert_not_called()
+        s.assert_not_called()
 
-    async def test_retries_recovery_device_discovery_after_transport_failure(self):
-        self.coordinator.hass = Mock()
-        self.coordinator.entry = SimpleNamespace(entry_id="entry", data={})
-        self.coordinator._recovery_http_client = None
-        session = Mock()
-        replacement = object.__new__(hnap.Siren)
-        with (
-            patch(
-                "custom_components.hnap_device.coordinator.async_create_clientsession",
-                return_value=session,
-            ),
-            patch(
-                "custom_components.hnap_device.coordinator.async_create_device",
-                new_callable=AsyncMock,
-                side_effect=[
-                    aiohttp.ServerDisconnectedError(),
-                    replacement,
-                ],
-            ) as create_device,
-        ):
-            await self.coordinator._async_replace_device()
-
-        self.assertIs(self.coordinator.device, replacement)
-        self.assertEqual(create_device.await_count, 2)
-        session.detach.assert_not_called()
-
-    async def test_recovery_middleware_disables_connection_reuse(self):
-        request = SimpleNamespace(headers={})
-        response = object()
-        handler = AsyncMock(return_value=response)
-
-        result = await _async_close_connection_middleware(request, handler)
-
-        self.assertIs(result, response)
-        self.assertEqual(request.headers["Connection"], "close")
-        handler.assert_awaited_once_with(request)
-
-    async def test_reports_connection_loss_when_recovery_retry_fails(self):
+    async def test_reports_connection_loss_when_retry_fails(self):
         self.coordinator.device.is_playing = AsyncMock(
-            side_effect=aiohttp.ClientError("device unavailable")
+            side_effect=[
+                aiohttp.ClientError("device unavailable"),
+                hnap.MethodCallError("still unavailable"),
+            ]
         )
         self.coordinator.hass = Mock()
         self.coordinator.entry = SimpleNamespace(entry_id="entry", data={})
-        self.coordinator._recovery_http_client = None
-        session = Mock()
-        replacement = object.__new__(hnap.Siren)
-        replacement.device_type = hnap.DeviceType.SIREN
-        replacement.is_playing = AsyncMock(
-            side_effect=hnap.MethodCallError("still unavailable")
-        )
 
         with (
-            patch(
-                "custom_components.hnap_device.coordinator.async_create_clientsession",
-                return_value=session,
-            ),
-            patch(
-                "custom_components.hnap_device.coordinator.async_create_device",
-                new_callable=AsyncMock,
-                return_value=replacement,
-            ),
             patch(
                 "custom_components.hnap_device.coordinator.async_create_issue"
             ) as create_issue,
@@ -269,17 +224,65 @@ class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
 
         self.assertFalse(self.coordinator.connected)
         self.assertTrue(self.coordinator._connection_issue_created)
-        self.assertIs(self.coordinator.device, replacement)
         create_issue.assert_called_once()
 
-    async def test_detaches_recovery_session_on_close(self):
-        session = Mock()
-        self.coordinator._recovery_http_client = session
 
-        await self.coordinator.async_close()
+class TestServiceCall(unittest.IsolatedAsyncioTestCase):
+    async def test_maps_errors_to_home_assistant_error(self):
+        for err in (
+            hnap.MethodCallError("boom"),
+            hnap.AuthenticationError("bad"),
+            TimeoutError(),
+            aiohttp.ClientError(),
+        ):
+            with self.subTest(err=type(err).__name__):
+                device = Mock()
+                device.call = AsyncMock(side_effect=err)
+                entry = SimpleNamespace(
+                    entry_id="e",
+                    title="Siren",
+                    runtime_data=SimpleNamespace(device=device),
+                )
+                hass = Mock()
+                hass.config_entries.async_entries.return_value = [entry]
+                call = Mock()
+                call.data = {"method": "GetSiren"}
+                call.return_response = False
 
-        session.detach.assert_called_once_with()
-        self.assertIsNone(self.coordinator._recovery_http_client)
+                with (
+                    patch(
+                        "custom_components.hnap_device.service."
+                        "async_extract_config_entry_ids",
+                        AsyncMock(return_value={"e"}),
+                    ),
+                    self.assertRaises(HomeAssistantError),
+                ):
+                    await handle_service_call(hass, call)
+
+    async def test_validate_input_ignores_failing_action_check(self):
+        for err in (KeyError("SOAPActions"), aiohttp.ClientError(), TypeError()):
+            with self.subTest(err=type(err).__name__):
+                device = Mock()
+                device.device_type = hnap.DeviceType.MOTION
+                device.get_info = AsyncMock(
+                    return_value={
+                        "ModelName": "Device",
+                        "DeviceMacId": "00:11:22:33:44:55",
+                    }
+                )
+                device.close = AsyncMock()
+                device.soap_client.device_actions = AsyncMock(side_effect=err)
+                with patch(
+                    "custom_components.hnap_device.config_flow.async_create_device",
+                    new_callable=AsyncMock,
+                    return_value=device,
+                ):
+                    result = await validate_input(
+                        Mock(),
+                        {CONF_HOST: "h", CONF_USERNAME: "a", CONF_PASSWORD: "p"},
+                    )
+                self.assertEqual(result[CONF_PLATFORMS], [Platform.BINARY_SENSOR])
+                device.close.assert_awaited_once_with()
 
 
 if __name__ == "__main__":

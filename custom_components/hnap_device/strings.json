@@ -53,6 +53,11 @@
     "flow_title": "{name}"
   },
   "entity": {
+    "button": {
+      "reboot": {
+        "name": "Reboot"
+      }
+    },
     "binary_sensor": {
       "connection": {
         "name": "Connection"

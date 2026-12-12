@@ -16,6 +16,7 @@
 # Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301,
 # USA.
 
+import logging
 from typing import Any
 
 import aiohttp
@@ -25,6 +26,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryNotReady,
+    HomeAssistantError,
     ServiceValidationError,
 )
 from homeassistant.helpers import config_validation as cv
@@ -33,9 +35,15 @@ from homeassistant.helpers.issue_registry import async_delete_issue
 from homeassistant.helpers.typing import ConfigType
 
 from .const import CONF_PLATFORMS, DOMAIN, ISSUE_CONNECTION_LOST
-from .coordinator import HNapConfigEntry, HNapCoordinator, HNapData
+from .coordinator import (
+    _CONNECTION_ERRORS,
+    HNapConfigEntry,
+    HNapCoordinator,
+    HNapData,
+)
 from .device import async_create_device
 
+_LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -57,8 +65,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HNapConfigEntry) -> bool
     except (aiohttp.ClientError, hnap.MethodCallError, OSError, TimeoutError) as err:
         raise ConfigEntryNotReady(err) from err
 
-    coordinator = None
     try:
+        await _async_add_button_platform(hass, entry, device)
         device_info = await device.get_info()
         coordinator = HNapCoordinator(hass, entry, device)
         await coordinator.async_config_entry_first_refresh()
@@ -67,13 +75,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: HNapConfigEntry) -> bool
             entry, _entry_platforms(entry)
         )
     except BaseException:
-        if coordinator is not None:
-            await coordinator.async_close()
         await device.close()
         entry.runtime_data = None
         raise
 
     return True
+
+
+async def _async_add_button_platform(
+    hass: HomeAssistant, entry: HNapConfigEntry, device: hnap.Device
+) -> None:
+    """Add the reboot button to entries created before it existed."""
+    platforms = list(entry.data[CONF_PLATFORMS])
+    if Platform.BUTTON in platforms:
+        return
+    try:
+        actions = await device.soap_client.device_actions()
+    except (*_CONNECTION_ERRORS, KeyError, TypeError, ValueError) as err:
+        _LOGGER.debug("Could not check for the Reboot action (%s)", err)
+        return
+    if "Reboot" in actions:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_PLATFORMS: [*platforms, Platform.BUTTON]}
+        )
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HNapConfigEntry) -> bool:
@@ -86,7 +110,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: HNapConfigEntry) -> boo
             DOMAIN,
             f"{ISSUE_CONNECTION_LOST}_{entry.entry_id}",
         )
-        await entry.runtime_data.coordinator.async_close()
         await entry.runtime_data.device.close()
     return unloaded
 
@@ -110,10 +133,15 @@ async def handle_service_call(
 
     results = []
     for entry in entries:
-        result = await entry.runtime_data.device.call(
-            call.data["method"],
-            **call.data.get("parameters", {}),
-        )
+        try:
+            result = await entry.runtime_data.device.call(
+                call.data["method"],
+                **call.data.get("parameters", {}),
+            )
+        except _CONNECTION_ERRORS as err:
+            raise HomeAssistantError(
+                f"HNAP method {call.data['method']} failed on {entry.title}: {err}"
+            ) from err
         if call.return_response:
             results.append(result)
 
