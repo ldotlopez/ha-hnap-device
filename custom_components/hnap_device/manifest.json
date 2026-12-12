@@ -10,6 +10,9 @@
       "macaddress": "908D78*"
     },
     {
+      "macaddress": "B0C554*"
+    },
+    {
       "registered_devices": true
     }
   ],
@@ -18,7 +21,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/ldotlopez/ha-hnap-device/issues",
   "requirements": [
-    "hnap>=2.0.1,<3.0.0"
+    "hnap>=2.2.0,<3.0.0"
   ],
-  "version": "2026.12.2"
+  "version": "2026.12.3"
 }

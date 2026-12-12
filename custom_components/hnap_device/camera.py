@@ -1,45 +1,57 @@
-#
-# Copyright (C) 2021 Luis López <luis@cuarentaydos.com>
-#
-# This program is free software; you can redistribute it and/or
-# modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation; either version 2
-# of the License, or (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301,
-# USA.
-
-"""Binary sensor for HNAP device integration."""
+"""Camera for HNAP device integration."""
 
 import logging
 
+import aiohttp
+import hnap
 from homeassistant.components.camera import Camera, CameraEntityFeature
-from homeassistant.const import CONF_HOST
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import HNapConfigEntry
+from .coordinator import HNapConfigEntry, describe_error
 from .entity import HNapEntity
 
 _LOGGER = logging.getLogger(__name__)
+_SNAPSHOT_TIMEOUT = aiohttp.ClientTimeout(total=10)
 
 
 class HNAPCamera(HNapEntity, Camera):
+    """Snapshots over HTTP and live view from the camera's RTSP stream.
+
+    Verified on a DCS-935L: /image/jpeg.cgi returns a JPEG and
+    rtsp://...:554/play1.sdp is H.264 1280x720 with AAC audio.
+    """
+
+    _attr_name = None
+    _attr_supported_features = CameraEntityFeature.STREAM
+
     def __init__(self, *args, **kwargs):
         HNapEntity.__init__(self, *args, **kwargs)
         Camera.__init__(self)
 
-        self._attr_supported_features = CameraEntityFeature.STREAM
-
     async def stream_source(self) -> str | None:
         return self.device.stream_url
+
+    async def async_camera_image(
+        self, width: int | None = None, height: int | None = None
+    ) -> bytes | None:
+        device = self.device
+        url = f"{device.http_base_url}{hnap.Camera.DEFAULT_PICTURE_PATH}"
+        try:
+            async with async_get_clientsession(self.hass).get(
+                url,
+                auth=aiohttp.BasicAuth(device.config.username, device.config.password),
+                timeout=_SNAPSHOT_TIMEOUT,
+            ) as response:
+                response.raise_for_status()
+                return await response.read()
+        except (aiohttp.ClientError, TimeoutError, OSError) as err:
+            _LOGGER.debug(
+                "%s: snapshot failed: %s", self.coordinator.name, describe_error(err)
+            )
+            return None
 
 
 async def async_setup_entry(
@@ -47,8 +59,13 @@ async def async_setup_entry(
     config_entry: HNapConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    _LOGGER.warning(
-        "%s (%s): camera entities are not supported yet; no camera entity was added",
-        config_entry.title,
-        config_entry.data[CONF_HOST],
+    data = config_entry.runtime_data
+    async_add_entities(
+        [
+            HNAPCamera(
+                data.coordinator,
+                unique_id=f"{config_entry.entry_id}-{Platform.CAMERA}",
+                device_info=data.device_info,
+            )
+        ]
     )

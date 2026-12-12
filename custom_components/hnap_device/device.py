@@ -57,4 +57,8 @@ async def async_is_hnap_device(hass: HomeAssistant, host: str) -> bool:
             body = await response.text()
     except (aiohttp.ClientError, TimeoutError, OSError):
         return False
-    return "GetDeviceSettingsResponse" in body and _HNAP_NAMESPACE in body
+    # A DCS-935L camera answers unauthenticated calls with a login challenge
+    # (LoginResponse) instead of GetDeviceSettingsResponse; both are HNAP.
+    return _HNAP_NAMESPACE in body and any(
+        element in body for element in ("GetDeviceSettingsResponse", "LoginResponse")
+    )

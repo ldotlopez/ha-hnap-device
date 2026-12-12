@@ -43,6 +43,7 @@ from .coordinator import (
     describe_error,
 )
 from .device import async_create_device
+from .entity import build_device_info
 
 _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -70,7 +71,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HNapConfigEntry) -> bool
 
     try:
         await _async_add_button_platform(hass, entry, device)
-        device_info = await device.get_info()
+        settings = await device.get_info()
         coordinator = HNapCoordinator(hass, entry, device)
         try:
             await coordinator.async_config_entry_first_refresh()
@@ -80,7 +81,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: HNapConfigEntry) -> bool
                 f"Cannot reach {entry.data[CONF_HOST]}: "
                 f"{err.__cause__ or 'unknown error'}"
             ) from err
-        entry.runtime_data = HNapData(device_info=device_info, coordinator=coordinator)
+        try:
+            serial_number = await device.get_serial_number()
+        except _CONNECTION_ERRORS:
+            serial_number = None
+        device_info = build_device_info(
+            settings, host=entry.data[CONF_HOST], serial_number=serial_number
+        )
+        entry.runtime_data = HNapData(
+            device_info=device_info, coordinator=coordinator, settings=settings
+        )
         await hass.config_entries.async_forward_entry_setups(
             entry, _entry_platforms(entry)
         )

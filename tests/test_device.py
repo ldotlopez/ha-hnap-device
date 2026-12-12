@@ -168,6 +168,17 @@ class TestAsyncDeviceFactory(unittest.IsolatedAsyncioTestCase):
                 )
 
 
+def _settings(is_sounding=True):
+    return hnap.SirenSettings(
+        is_sounding=is_sounding,
+        enabled=True,
+        default_sound=hnap.SirenSound.DOOR_CHIME,
+        volume=50,
+        duration=30,
+        supported_sounds=tuple(hnap.SirenSound),
+    )
+
+
 class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.coordinator = object.__new__(HNapCoordinator)
@@ -178,18 +189,19 @@ class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
         self.coordinator._connection_issue_created = False
 
     async def test_awaits_device_poll(self):
-        self.coordinator.device.is_playing = AsyncMock(return_value=True)
+        settings = _settings()
+        self.coordinator.device.get_settings = AsyncMock(return_value=settings)
 
         result = await self.coordinator._async_update_data()
 
-        self.assertEqual(result, {"siren": True})
-        self.coordinator.device.is_playing.assert_awaited_once_with()
+        self.assertEqual(result, {"siren": True, "siren_settings": settings})
+        self.coordinator.device.get_settings.assert_awaited_once_with()
         self.assertTrue(self.coordinator.connected)
 
     async def test_retries_poll_once_on_same_device(self):
         device = self.coordinator.device
-        device.is_playing = AsyncMock(
-            side_effect=[aiohttp.ClientError("device unavailable"), True]
+        device.get_settings = AsyncMock(
+            side_effect=[aiohttp.ClientError("device unavailable"), _settings()]
         )
         self.coordinator.hass = Mock()
         self.coordinator.entry = SimpleNamespace(entry_id="entry", data={})
@@ -202,15 +214,15 @@ class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
         ):
             result = await self.coordinator._async_update_data()
 
-        self.assertEqual(result, {"siren": True})
+        self.assertTrue(result["siren"])
         self.assertIs(self.coordinator.device, device)
-        self.assertEqual(device.is_playing.await_count, 2)
+        self.assertEqual(device.get_settings.await_count, 2)
         self.assertTrue(self.coordinator.connected)
         create_issue.assert_not_called()
         s.assert_not_called()
 
     async def test_reports_connection_loss_when_retry_fails(self):
-        self.coordinator.device.is_playing = AsyncMock(
+        self.coordinator.device.get_settings = AsyncMock(
             side_effect=[
                 aiohttp.ClientError("device unavailable"),
                 hnap.MethodCallError("still unavailable"),
@@ -232,7 +244,7 @@ class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
         create_issue.assert_called_once()
 
     async def test_unreachable_error_describes_messageless_timeouts(self):
-        self.coordinator.device.is_playing = AsyncMock(
+        self.coordinator.device.get_settings = AsyncMock(
             side_effect=[TimeoutError(), TimeoutError()]
         )
         self.coordinator.hass = Mock()

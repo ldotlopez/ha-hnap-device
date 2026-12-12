@@ -19,7 +19,7 @@
 
 """Siren sensor for HNAP device integration."""
 
-from typing import Any, ClassVar
+from typing import Any
 
 import hnap
 from homeassistant.components.siren import (
@@ -38,6 +38,10 @@ from .coordinator import HNapConfigEntry
 from .entity import HNapEntity
 
 
+def _tone_name(sound: hnap.SirenSound) -> str:
+    return sound.name.lower().replace("_", "-")
+
+
 class HNAPSiren(HNapEntity, SirenEntity):
     _attr_supported_features = (
         SirenEntityFeature.TURN_ON
@@ -46,19 +50,41 @@ class HNAPSiren(HNapEntity, SirenEntity):
         | SirenEntityFeature.DURATION
         | SirenEntityFeature.VOLUME_SET
     )
-    _attr_available_tones: ClassVar[list[str]] = [
-        x.name.lower().replace("_", "-") for x in hnap.SirenSound
-    ]
+
+    @property
+    def _settings(self) -> hnap.SirenSettings | None:
+        return (self.coordinator.data or {}).get("siren_settings")
+
+    @property
+    def available_tones(self) -> list[str]:
+        """Tones the device reports, or every known tone if it does not."""
+        sounds = (self._settings and self._settings.supported_sounds) or tuple(
+            hnap.SirenSound
+        )
+        return [_tone_name(sound) for sound in sounds]
 
     @property
     def is_on(self) -> bool | None:
-        return self.coordinator.data.get("siren")
+        return (self.coordinator.data or {}).get("siren")
 
     async def async_turn_on(self, **kwargs: Any) -> None:
+        """Play; unset options use the defaults configured on the device."""
+        settings = self._settings
+        tone = kwargs.get(ATTR_TONE) or (
+            _tone_name(settings.default_sound)
+            if settings and settings.default_sound
+            else DEFAULT_SIREN_TONE
+        )
+        volume = (
+            int(kwargs[ATTR_VOLUME_LEVEL] * 100)
+            if kwargs.get(ATTR_VOLUME_LEVEL) is not None
+            else (settings and settings.volume) or int(DEFAULT_SIREN_VOLUME * 100)
+        )
+        duration = kwargs.get(ATTR_DURATION) or (
+            (settings and settings.duration) or DEFAULT_SIREN_DURATION
+        )
         await self.device.play(
-            sound=hnap.SirenSound.fromstring(kwargs.get(ATTR_TONE, DEFAULT_SIREN_TONE)),
-            volume=int(kwargs.get(ATTR_VOLUME_LEVEL, DEFAULT_SIREN_VOLUME) * 100),
-            duration=kwargs.get(ATTR_DURATION, DEFAULT_SIREN_DURATION),
+            sound=hnap.SirenSound.fromstring(tone), volume=volume, duration=duration
         )
         await self.coordinator.async_request_refresh()
 

@@ -3,12 +3,14 @@
 import logging
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 import aiohttp
 import hnap
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.issue_registry import (
     IssueSeverity,
     async_create_issue,
@@ -39,8 +41,10 @@ def describe_error(err: BaseException) -> str:
 
 @dataclass
 class HNapData:
-    device_info: dict[str, str]
+    device_info: DeviceInfo
     coordinator: "HNapCoordinator"
+    # Raw GetDeviceSettings, kept for diagnostics.
+    settings: dict[str, Any]
 
     @property
     def device(self) -> hnap.Device:
@@ -51,7 +55,7 @@ class HNapData:
 type HNapConfigEntry = ConfigEntry[HNapData]
 
 
-class HNapCoordinator(DataUpdateCoordinator[dict[str, bool]]):
+class HNapCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     config_entry: HNapConfigEntry
 
     def __init__(
@@ -69,7 +73,7 @@ class HNapCoordinator(DataUpdateCoordinator[dict[str, bool]]):
         self.connected = False
         self._connection_issue_created = False
 
-    async def _async_update_data(self) -> dict[str, bool]:
+    async def _async_update_data(self) -> dict[str, Any]:
         try:
             data = await self._async_poll_device()
         except _CONNECTION_ERRORS as err:
@@ -95,12 +99,20 @@ class HNapCoordinator(DataUpdateCoordinator[dict[str, bool]]):
         self.connected = True
         return data
 
-    async def _async_poll_device(self) -> dict[str, bool]:
-        data: dict[str, bool] = {}
+    async def _async_poll_device(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
         if self.device.device_type == hnap.DeviceType.SIREN:
-            data["siren"] = bool(await self.device.is_playing())
+            # One request gives the sounding state and the configured defaults.
+            settings = await self.device.get_settings()
+            data["siren"] = settings.is_sounding
+            data["siren_settings"] = settings
         if self.device.device_type == hnap.DeviceType.MOTION:
             data["motion"] = bool(await self.device.is_active())
+        if self.device.device_type == hnap.DeviceType.CAMERA:
+            # Cameras have no HNAP state to read; this checks reachability
+            # and the login, so the camera entity becomes unavailable too.
+            await self.device.soap_client.device_info()
+            data["camera"] = True
         return data
 
     def _async_mark_connection_lost(self, err: Exception) -> None:

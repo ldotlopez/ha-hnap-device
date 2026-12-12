@@ -18,8 +18,13 @@ Known tested devices:
 
 - D-Link Motion Sensor (DCH-S150)
 - D-Link Siren Device (DCH-S220)
+- D-Link Wireless Internet Camera (DCS-935L)
 
-The available entities depend on the device: motion sensors provide a motion sensor, and sirens can be controlled from Home Assistant. Devices that support it also get a **Reboot** button.
+The available entities depend on the device: motion sensors provide a motion sensor, sirens can be controlled from Home Assistant, and cameras provide a camera entity with snapshots and live view (RTSP H.264 stream). Devices that support it also get a **Reboot** button.
+
+Turning a siren on without choosing a tone, volume or duration uses the defaults configured on the device (for example in the mydlink app); the tone list shows the sounds the device reports.
+
+Each device's page shows its model, firmware and hardware version and a link to its web interface. Devices are registered by their network MAC address, so Home Assistant merges them with the same device found by other integrations, such as Nmap Tracker or your router's integration.
 
 ## Installation and configuration
 
@@ -34,7 +39,7 @@ Use the username and password configured on the device. The device must be reach
 
 Home Assistant discovers D-Link HNAP devices through its DHCP discovery. A device is matched by its D-Link MAC prefix and then checked to confirm that it answers HNAP. Confirm a discovered device by entering its username and password. Devices that are already added get their IP address updated automatically when it changes.
 
-Currently the matcher only covers the D-Link MAC prefix `90:8D:78`; devices with other prefixes must be added manually.
+Currently the matcher covers the D-Link MAC prefixes `90:8D:78` (DCH sensors and sirens) and `B0:C5:54` (DCS-935L); devices with other prefixes must be added manually.
 
 ## Connection status and troubleshooting
 
@@ -50,6 +55,14 @@ misbehaves, the **Reboot** button can restart it.
 If the device remains unavailable, check that it is powered on, reachable from
 Home Assistant on the local network, and that its configured credentials are
 still valid.
+
+When reporting a problem, attach the device's diagnostics (device page, **⋮ >
+Download diagnostics**): they contain the device settings and last poll, with
+credentials, host, MAC address and device name removed.
+
+For a device that is not supported yet, the `hnap` library's inspection tool
+collects what is needed to add it; see
+[Report an unsupported device](https://github.com/ldotlopez/python-hnap#report-an-unsupported-device).
 
 ### Debug logging
 

@@ -138,6 +138,16 @@ class TestIsHnapDevice(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(await async_is_hnap_device(Mock(), "192.0.2.5"))
         self.assertEqual(post.call_args.args[0], "http://192.0.2.5/HNAP1/")
 
+    async def test_true_for_login_challenge(self):
+        # DCS-935L answers unauthenticated calls with a login challenge.
+        body = (
+            '<LoginResponse xmlns="http://purenetworks.com/HNAP1/">'
+            "<LoginResult>OK</LoginResult><Challenge>c</Challenge>"
+            "</LoginResponse>"
+        )
+        with _hass_with_post(Mock(return_value=_response(200, body))):
+            self.assertTrue(await async_is_hnap_device(Mock(), "192.0.2.5"))
+
     async def test_false_for_404(self):
         with _hass_with_post(Mock(return_value=_response(404, "<html/>"))):
             self.assertFalse(await async_is_hnap_device(Mock(), "192.0.2.5"))

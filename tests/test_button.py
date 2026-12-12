@@ -12,6 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from custom_components.hnap_device import _async_add_button_platform
 from custom_components.hnap_device.button import HNapRebootButton
 from custom_components.hnap_device.const import CONF_PLATFORMS
+from custom_components.hnap_device.entity import build_device_info
 
 INFO = {
     "DeviceMacId": "00:11:22:33:44:55",
@@ -52,7 +53,9 @@ class TestRebootButton(unittest.IsolatedAsyncioTestCase):
 
     async def test_translation_key_names_entity(self):
         button = HNapRebootButton(
-            SimpleNamespace(), unique_id="e-button", device_info=INFO
+            SimpleNamespace(),
+            unique_id="e-button",
+            device_info=build_device_info(INFO, host="h"),
         )
         self.assertEqual(button._attr_translation_key, "reboot")
         self.assertFalse(hasattr(button, "_attr_name"))
