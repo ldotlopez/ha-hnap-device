@@ -992,7 +992,7 @@ wheels = [
 
 [[package]]
 name = "ha-hnap-device"
-version = "2026.12.3"
+version = "2026.12.4"
 source = { virtual = "." }
 
 [package.dev-dependencies]

@@ -1,6 +1,11 @@
 {
   "domain": "hnap_device",
   "name": "HNAP device",
+  "categories": [
+    "security_safety.alarm_systems",
+    "security_safety.cameras",
+    "sensors.motion_presence"
+  ],
   "codeowners": [
     "@ldotlopez"
   ],
@@ -23,5 +28,5 @@
   "requirements": [
     "hnap>=2.2.0,<3.0.0"
   ],
-  "version": "2026.12.3"
+  "version": "2026.12.4"
 }
