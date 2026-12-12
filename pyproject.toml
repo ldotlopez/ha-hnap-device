@@ -23,7 +23,7 @@ Repository = "https://github.com/ldotlopez/ha-hnap-device.git"
 dev = [
     "hnap>=2.0.0rc0,<3.0.0",
     # "black>=24.10.0",
-    "homeassistant==2026.2.0",
+    "homeassistant==2026.7.0",
     # "ipdb>=0.13.13",
     # "ipython>=8.31.0",
     # "isort>=6.0.0b2",
