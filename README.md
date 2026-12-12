@@ -28,9 +28,12 @@ Each device's page shows its model, firmware and hardware version and a link to 
 
 ## Installation and configuration
 
-1. Install **HNAP device** through [HACS](https://www.hacs.xyz/). If it is not listed, add `ldotlopez/ha-hnap-device` as a custom repository with the **Integration** category.
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ldotlopez&repository=ha-hnap-device&category=integration)
+[![Open your Home Assistant instance and start setting up HNAP device.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hnap_device)
+
+1. Install **HNAP device** through [HACS](https://www.hacs.xyz/): the first button above opens it in your Home Assistant's HACS (and offers to add the repository if it is not listed yet). Alternatively, add `ldotlopez/ha-hnap-device` as a custom repository with the **Integration** category.
 2. Restart Home Assistant.
-3. In Home Assistant, open **Settings > Devices & services**, select **Add integration**, and search for **HNAP device**.
+3. Add the integration with the second button above, or open **Settings > Devices & services**, select **Add integration**, and search for **HNAP device**.
 4. Enter the device's network address, username, and password when prompted. Home Assistant will identify the device and add the entities it supports.
 
 Use the username and password configured on the device. The device must be reachable from Home Assistant on the local network.
