@@ -3,7 +3,7 @@ name = "ha-hnap-device"
 version = "2.0.1"
 description = "Home Assistant integration for HNAP devices"
 readme = "README.md"
-requires-python = ">=3.13.2"
+requires-python = ">=3.14.2"
 authors = [
   {name = "Luis López", email = "luis@cuarentaydos.com"},
 ]
@@ -13,7 +13,7 @@ keywords = ["home-assistant", "hacs", "hnap", "dlink", "dch-s150", "dch-s220"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
     "Topic :: Home Automation",
 ]
