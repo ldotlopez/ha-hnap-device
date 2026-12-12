@@ -8,23 +8,47 @@
 [![License](https://img.shields.io/github/license/ldotlopez/ha-hnap-device)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-zepolson-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/zepolson)
 
-This project brings supported HNAP devices into Home Assistant, so you can use
-them in your home alongside your other smart devices. Communication takes
-place locally on your network; the integration does not rely on a cloud
-service. Devices are checked periodically, so updates are polling-based rather
-than instantaneous.
+Local control of D-Link HNAP devices in Home Assistant: motion sensors, sirens
+and webcams. The integration talks to each device directly on your network, with
+no cloud service, and checks it every 30 seconds.
 
-Known tested devices:
+## Supported devices
 
-- D-Link Motion Sensor (DCH-S150)
-- D-Link Siren Device (DCH-S220)
-- D-Link Wireless Internet Camera (DCS-935L)
+| Device | Tested model | What you get |
+|---|---|---|
+| Motion sensor | D-Link DCH-S150 | Motion binary sensor |
+| Siren | D-Link DCH-S220 | Siren with tones, volume and duration |
+| Webcam | D-Link DCS-935L | Camera with snapshots and live view (RTSP H.264 stream) |
 
-The available entities depend on the device: motion sensors provide a motion sensor, sirens can be controlled from Home Assistant, and cameras provide a camera entity with snapshots and live view (RTSP H.264 stream). Devices that support it also get a **Reboot** button.
+Every device also gets a diagnostic **Connection** sensor, and devices that
+support it a **Reboot** button. Other HNAP devices may work if they report one
+of these device types; see [Unsupported devices](#unsupported-devices) to help
+add more.
 
-Turning a siren on without choosing a tone, volume or duration uses the defaults configured on the device (for example in the mydlink app); the tone list shows the sounds the device reports.
+## Features
 
-Each device's page shows its model, firmware and hardware version and a link to its web interface. Devices are registered by their network MAC address, so Home Assistant merges them with the same device found by other integrations, such as Nmap Tracker or your router's integration.
+- **Local and resilient:** after a device reboot or a dropped session the
+  integration logs in again by itself; an unreachable device is shown as
+  unavailable and reported as a Repair until it is back.
+- **Discovery:** devices on your network are found through Home Assistant's
+  DHCP discovery and keep working when their IP address changes.
+- **Device page:** model, firmware and hardware version, and a link to the
+  device's web interface. Devices are registered by their network MAC address,
+  so Home Assistant merges them with the same device found by other
+  integrations, such as Nmap Tracker or your router's integration.
+- **Siren defaults:** turning a siren on without choosing a tone, volume or
+  duration uses the defaults configured on the device (for example in the
+  mydlink app); the tone list shows the sounds the device reports.
+- **Free-form HNAP commands:** the `hnap_device.call` action sends any HNAP
+  method to a device and can return its response; see
+  [Calling HNAP methods](#calling-hnap-methods).
+- **Diagnostics:** downloadable device settings and last poll, with
+  credentials and identifiers removed.
+- **Reusable client library:** all HNAP communication lives in a separate
+  project, [`hnap`](https://github.com/ldotlopez/python-hnap)
+  ([PyPI](https://pypi.org/project/hnap/)), an async Python client that can be
+  used on its own, outside Home Assistant. It also ships the inspection tool
+  used to add new devices.
 
 ## Installation and configuration
 
@@ -43,6 +67,37 @@ Use the username and password configured on the device. The device must be reach
 Home Assistant discovers D-Link HNAP devices through its DHCP discovery. A device is matched by its D-Link MAC prefix and then checked to confirm that it answers HNAP. Confirm a discovered device by entering its username and password. Devices that are already added get their IP address updated automatically when it changes.
 
 Currently the matcher covers the D-Link MAC prefixes `90:8D:78` (DCH sensors and sirens) and `B0:C5:54` (DCS-935L); devices with other prefixes must be added manually.
+
+## Calling HNAP methods
+
+The `hnap_device.call` action (**Call HNAP method**) sends any HNAP method to
+the targeted devices, for automations or to explore what a device offers.
+Target any entity of the device; `parameters` are passed as the method's
+arguments. With **response** enabled, `results` holds one response per
+targeted device:
+
+```yaml
+action: hnap_device.call
+target:
+  entity_id: siren.dch_s220
+data:
+  method: GetSirenAlarmSettings
+response_variable: siren
+```
+
+```yaml
+results:
+  - GetSirenAlarmSettingsResult: OK
+    DefaultSound: "5"
+    Volume: "50"
+    Duration: "30"
+    IsSounding: "false"
+    # ...
+```
+
+The method runs as given: methods such as `Set*` or `Reboot` change the
+device. Methods and their parameters vary by model; `GetDeviceSettings` lists
+the methods a device supports under `SOAPActions`.
 
 ## Connection status and troubleshooting
 
@@ -63,9 +118,6 @@ When reporting a problem, attach the device's diagnostics (device page, **⋮ >
 Download diagnostics**): they contain the device settings and last poll, with
 credentials, host, MAC address and device name removed.
 
-For a device that is not supported yet, the `hnap` library's inspection tool
-collects what is needed to add it; see
-[Report an unsupported device](https://github.com/ldotlopez/python-hnap#report-an-unsupported-device).
 
 ### Debug logging
 
@@ -85,6 +137,24 @@ The debug log shows every poll and retry, each HNAP request with its HTTP
 status and duration, logins, and sessions the device rejected after a reboot.
 Passwords and request contents are never logged. You can also enable it
 temporarily from the integration page with **Enable debug logging**.
+
+## Unsupported devices
+
+Support for a new device is added from a report of what it answers over HNAP.
+The `hnap` library includes a tool that collects it without changing anything
+on the device (it only reads) and removes passwords, keys, network names,
+serial numbers and most of the MAC address:
+
+```console
+pip install -U hnap
+python -m hnap.inspect <device IP or hostname> -o report.json
+```
+
+Review `report.json` and attach it to a
+[new issue](https://github.com/ldotlopez/ha-hnap-device/issues). Details are in
+the library's
+[Report an unsupported device](https://github.com/ldotlopez/python-hnap#report-an-unsupported-device)
+section.
 
 ## AI-assisted development
 
