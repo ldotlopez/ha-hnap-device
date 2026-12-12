@@ -1,6 +1,9 @@
-"""Tests for DHCP discovery in the config flow and the HNAP probe."""
+"""Tests for discovery in the config flow and the HNAP probe."""
 
+import json
 import unittest
+from ipaddress import ip_address
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
@@ -37,6 +40,92 @@ def _flow() -> ConfigFlow:
 
 def _info(hostname="siren"):
     return SimpleNamespace(ip="192.0.2.5", macaddress="908D78AABBCC", hostname=hostname)
+
+
+MANIFEST = Path(__file__).parent.parent / "custom_components/hnap_device/manifest.json"
+
+
+class TestManifestDiscovery(unittest.TestCase):
+    def test_only_zeroconf_is_enabled(self):
+        manifest = json.loads(MANIFEST.read_text())
+        self.assertEqual(manifest["zeroconf"], ["_dhnap._tcp.local."])
+        self.assertNotIn("dhcp", manifest)
+        self.assertNotIn("ssdp", manifest)
+
+
+def _zeroconf(address="192.0.2.7", **properties):
+    properties = {"mac": "C4:12:F5:17:9D:92", "model_number": "DCH-S150"} | properties
+    return SimpleNamespace(
+        ip_address=ip_address(address),
+        host=address,
+        properties={k: v for k, v in properties.items() if v is not None},
+    )
+
+
+class TestZeroconfDiscovery(unittest.IsolatedAsyncioTestCase):
+    async def test_sets_unique_id_and_updates_host(self):
+        flow = _flow()
+        await flow.async_step_zeroconf(_zeroconf())
+        flow.async_set_unique_id.assert_awaited_once_with("c4:12:f5:17:9d:92")
+        flow._abort_if_unique_id_configured.assert_called_once_with(
+            updates={CONF_HOST: "192.0.2.7"}
+        )
+
+    async def test_shows_confirm_form_with_model(self):
+        flow = _flow()
+        result = await flow.async_step_zeroconf(_zeroconf())
+        self.assertEqual(result["step_id"], "discovery_confirm")
+        self.assertEqual(result["description_placeholders"], {"host": "192.0.2.7"})
+        self.assertEqual(flow.context["title_placeholders"], {"name": "DCH-S150"})
+
+    async def test_name_falls_back_to_ip(self):
+        flow = _flow()
+        await flow.async_step_zeroconf(_zeroconf(model_number=None))
+        self.assertEqual(flow.context["title_placeholders"], {"name": "192.0.2.7"})
+
+    async def test_aborts_without_mac(self):
+        flow = _flow()
+        result = await flow.async_step_zeroconf(_zeroconf(mac=None))
+        self.assertEqual(result["reason"], "missing_mac")
+        flow.async_set_unique_id.assert_not_awaited()
+
+    async def test_aborts_on_ipv6(self):
+        flow = _flow()
+        result = await flow.async_step_zeroconf(_zeroconf(address="2001:db8::7"))
+        self.assertEqual(result["reason"], "not_ipv4_address")
+
+
+def _ssdp(usn="uuid:b0c554015942-h", location="https://192.0.2.9/HNAP1/"):
+    return SimpleNamespace(ssdp_usn=usn, ssdp_location=location)
+
+
+class TestSsdpDiscovery(unittest.IsolatedAsyncioTestCase):
+    async def test_sets_unique_id_from_usn(self):
+        flow = _flow()
+        result = await flow.async_step_ssdp(_ssdp())
+        flow.async_set_unique_id.assert_awaited_once_with("b0:c5:54:01:59:42")
+        flow._abort_if_unique_id_configured.assert_called_once_with(
+            updates={CONF_HOST: "192.0.2.9"}
+        )
+        self.assertEqual(result["step_id"], "discovery_confirm")
+        self.assertEqual(flow.context["title_placeholders"], {"name": "192.0.2.9"})
+
+    async def test_accepts_usn_with_type_suffix(self):
+        flow = _flow()
+        await flow.async_step_ssdp(_ssdp(usn="uuid:B0C554015942-h::hnap:NetworkCamera"))
+        flow.async_set_unique_id.assert_awaited_once_with("b0:c5:54:01:59:42")
+
+    async def test_aborts_on_non_hnap_usn(self):
+        flow = _flow()
+        result = await flow.async_step_ssdp(
+            _ssdp(usn="uuid:91515A4C-3705-4085-8116-b0c554015942::upnp:rootdevice")
+        )
+        self.assertEqual(result["reason"], "missing_mac")
+
+    async def test_aborts_without_location(self):
+        flow = _flow()
+        result = await flow.async_step_ssdp(_ssdp(location=None))
+        self.assertEqual(result["reason"], "no_host")
 
 
 class TestDhcpDiscovery(unittest.IsolatedAsyncioTestCase):

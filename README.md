@@ -39,7 +39,7 @@ add more.
   integration logs in again by itself; an unreachable device is shown as
   unavailable and reported as a Repair until it is back.
 - **Discovery:** devices on your network are found through Home Assistant's
-  DHCP discovery and keep working when their IP address changes.
+  zeroconf discovery and keep working when their IP address changes.
 - **Device page:** model, firmware and hardware version, and a link to the
   device's web interface. Devices are registered by their network MAC address,
   so Home Assistant merges them with the same device found by other
@@ -72,9 +72,9 @@ Use the username and password configured on the device. The device must be reach
 
 ### Discovery
 
-Home Assistant discovers D-Link HNAP devices through its DHCP discovery. A device is matched by its D-Link MAC prefix and then checked to confirm that it answers HNAP. Confirm a discovered device by entering its username and password. Devices that are already added get their IP address updated automatically when it changes.
+Home Assistant discovers D-Link HNAP devices through zeroconf (mDNS): they announce a `_dhnap._tcp` service ("D-Link HNAP Service") that carries their MAC address and model, so the discovery card shows the model (for example DCH-S220) before you log in. Confirm a discovered device by entering its username and password. Devices that are already added get their IP address updated automatically when it changes.
 
-Currently the matcher covers the D-Link MAC prefixes `90:8D:78` (DCH sensors and sirens) and `B0:C5:54` (DCS-935L); devices with other prefixes must be added manually.
+The DCH-S150 motion sensor, the DCH-S220 siren and the DCS-935L camera have been seen announcing it. A device that does not announce it must be added manually.
 
 ## Calling HNAP methods
 
