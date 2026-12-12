@@ -74,7 +74,7 @@ Use the username and password configured on the device. The device must be reach
 
 Home Assistant discovers D-Link HNAP devices through its DHCP discovery. A device is matched by its D-Link MAC prefix and then checked to confirm that it answers HNAP. Confirm a discovered device by entering its username and password. Devices that are already added get their IP address updated automatically when it changes.
 
-Currently the matcher covers the D-Link MAC prefixes `90:8D:78` (DCH sensors and sirens) and `B0:C5:54` (DCS-935L); devices with other prefixes must be added manually.
+Currently the matcher covers the D-Link MAC prefixes `90:8D:78` (DCH sensors and sirens), `C4:12:F5` (DCH motion sensors) and `B0:C5:54` (DCS-935L); devices with other prefixes must be added manually.
 
 ## Calling HNAP methods
 
