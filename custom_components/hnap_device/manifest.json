@@ -28,5 +28,5 @@
   "requirements": [
     "hnap>=2.2.0,<3.0.0"
   ],
-  "version": "2026.12.4"
+  "version": "2026.12.5"
 }
