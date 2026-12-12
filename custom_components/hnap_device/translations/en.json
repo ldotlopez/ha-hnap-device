@@ -29,18 +29,28 @@
           "host": "Host",
           "password": "Password"
         }
+      },
+      "discovery_confirm": {
+        "title": "Discovered HNAP device",
+        "description": "A device was discovered at {host}. Enter its credentials to set it up.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
       }
     },
     "abort": {
       "already_configured": "Device is already configured",
-      "reauth_successful": "Re-authentication was successful"
+      "reauth_successful": "Re-authentication was successful",
+      "not_hnap_device": "The discovered device does not speak HNAP."
     },
     "error": {
       "unknown": "Unexpected error",
       "invalid_auth": "Invalid authentication",
       "cannot_connect": "Failed to connect",
       "invalid_device_type": "Invalid device type"
-    }
+    },
+    "flow_title": "{name}"
   },
   "entity": {
     "binary_sensor": {

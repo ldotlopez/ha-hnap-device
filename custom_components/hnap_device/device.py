@@ -27,3 +27,34 @@ async def async_create_device(
             http_client if http_client is not None else async_get_clientsession(hass)
         ),
     )
+
+
+_HNAP_NAMESPACE = "http://purenetworks.com/HNAP1/"
+_GET_DEVICE_SETTINGS_BODY = (
+    '<?xml version="1.0" encoding="utf-8"?>'
+    '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">'
+    "<soap:Body>"
+    f'<GetDeviceSettings xmlns="{_HNAP_NAMESPACE}" />'
+    "</soap:Body></soap:Envelope>"
+)
+
+
+async def async_is_hnap_device(hass: HomeAssistant, host: str) -> bool:
+    """Return whether host answers an unauthenticated HNAP request."""
+    session = async_get_clientsession(hass)
+    try:
+        async with session.post(
+            f"http://{host}/HNAP1/",
+            data=_GET_DEVICE_SETTINGS_BODY,
+            headers={
+                "SOAPAction": f'"{_HNAP_NAMESPACE}GetDeviceSettings"',
+                "Content-Type": "text/xml; charset=utf-8",
+            },
+            timeout=aiohttp.ClientTimeout(total=10),
+        ) as response:
+            if response.status != 200:
+                return False
+            body = await response.text()
+    except (aiohttp.ClientError, TimeoutError, OSError):
+        return False
+    return "GetDeviceSettingsResponse" in body and _HNAP_NAMESPACE in body

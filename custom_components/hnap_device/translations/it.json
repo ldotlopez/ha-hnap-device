@@ -1,7 +1,8 @@
 {
   "config": {
     "abort": {
-      "already_configured": "Il Dispositivo \u00e8 gi\u00e0 configurato"
+      "already_configured": "Il Dispositivo \u00e8 gi\u00e0 configurato",
+      "not_hnap_device": "Il dispositivo rilevato non utilizza HNAP."
     },
     "error": {
       "cannot_connect": "Impossibile connettersi",
@@ -16,8 +17,17 @@
           "password": "Password",
           "username": "Username"
         }
+      },
+      "discovery_confirm": {
+        "title": "Dispositivo HNAP rilevato",
+        "description": "\u00c8 stato rilevato un dispositivo su {host}. Inserisci le credenziali per configurarlo.",
+        "data": {
+          "username": "Nome utente",
+          "password": "Password"
+        }
       }
-    }
+    },
+    "flow_title": "{name}"
   },
   "entity": {
     "binary_sensor": {

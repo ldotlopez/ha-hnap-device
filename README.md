@@ -30,6 +30,12 @@ The available entities depend on the device: motion sensors provide a motion sen
 
 Use the username and password configured on the device. The device must be reachable from Home Assistant on the local network.
 
+### Discovery
+
+Home Assistant discovers D-Link HNAP devices through its DHCP discovery. A device is matched by its D-Link MAC prefix and then checked to confirm that it answers HNAP. Confirm a discovered device by entering its username and password. Devices that are already added get their IP address updated automatically when it changes.
+
+Currently the matcher only covers the D-Link MAC prefix `90:8D:78`; devices with other prefixes must be added manually.
+
 ## Connection status and troubleshooting
 
 If a device becomes unreachable, its device entities show as unavailable while

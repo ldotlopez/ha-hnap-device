@@ -29,18 +29,28 @@
           "host": "[%key:common::config_flow::data::host%]",
           "password": "[%key:common::config_flow::data::password%]"
         }
+      },
+      "discovery_confirm": {
+        "title": "Discovered HNAP device",
+        "description": "A device was discovered at {host}. Enter its credentials to set it up.",
+        "data": {
+          "username": "[%key:common::config_flow::data::username%]",
+          "password": "[%key:common::config_flow::data::password%]"
+        }
       }
     },
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
-      "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]"
+      "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
+      "not_hnap_device": "The discovered device does not speak HNAP."
     },
     "error": {
       "unknown": "[%key:common::config_flow::error::unknown%]",
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
       "invalid_device_type": "[%key:common::config_flow::error::invalid_device_type%]"
-    }
+    },
+    "flow_title": "{name}"
   },
   "entity": {
     "binary_sensor": {
