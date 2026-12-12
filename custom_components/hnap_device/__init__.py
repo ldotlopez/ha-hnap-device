@@ -21,7 +21,7 @@ from typing import Any
 
 import aiohttp
 import hnap
-from homeassistant.const import Platform
+from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
@@ -40,6 +40,7 @@ from .coordinator import (
     HNapConfigEntry,
     HNapCoordinator,
     HNapData,
+    describe_error,
 )
 from .device import async_create_device
 
@@ -61,9 +62,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: HNapConfigEntry) -> bool
     try:
         device = await async_create_device(hass, entry.data)
     except hnap.AuthenticationError as err:
-        raise ConfigEntryAuthFailed(err) from err
+        raise ConfigEntryAuthFailed(describe_error(err)) from err
     except (aiohttp.ClientError, hnap.MethodCallError, OSError, TimeoutError) as err:
-        raise ConfigEntryNotReady(err) from err
+        raise ConfigEntryNotReady(
+            f"Cannot reach {entry.data[CONF_HOST]}: {describe_error(err)}"
+        ) from err
 
     try:
         await _async_add_button_platform(hass, entry, device)
@@ -92,9 +95,17 @@ async def _async_add_button_platform(
     try:
         actions = await device.soap_client.device_actions()
     except (*_CONNECTION_ERRORS, KeyError, TypeError, ValueError) as err:
-        _LOGGER.debug("Could not check for the Reboot action (%s)", err)
+        _LOGGER.debug(
+            "%s: could not check for the Reboot action (%s); no reboot button",
+            entry.data[CONF_HOST],
+            describe_error(err),
+        )
         return
     if "Reboot" in actions:
+        _LOGGER.debug(
+            "%s: device supports Reboot; adding the reboot button",
+            entry.data[CONF_HOST],
+        )
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, CONF_PLATFORMS: [*platforms, Platform.BUTTON]}
         )
@@ -140,7 +151,8 @@ async def handle_service_call(
             )
         except _CONNECTION_ERRORS as err:
             raise HomeAssistantError(
-                f"HNAP method {call.data['method']} failed on {entry.title}: {err}"
+                f"HNAP method {call.data['method']} failed on {entry.title}: "
+                f"{describe_error(err)}"
             ) from err
         if call.return_response:
             results.append(result)

@@ -7,6 +7,7 @@ from datetime import timedelta
 import aiohttp
 import hnap
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.issue_registry import (
     IssueSeverity,
@@ -14,6 +15,11 @@ from homeassistant.helpers.issue_registry import (
     async_delete_issue,
 )
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:  # Older Home Assistant: unavailability is logged as an error.
+    UpdateFailedUnreachable = UpdateFailed
 
 from .const import DOMAIN, ISSUE_CONNECTION_LOST
 
@@ -25,6 +31,12 @@ _CONNECTION_ERRORS = (
     OSError,
     TimeoutError,
 )
+
+
+def describe_error(err: BaseException) -> str:
+    """Describe an error for logs; some (e.g. TimeoutError) have no message."""
+    message = str(err)
+    return f"{type(err).__name__}: {message}" if message else type(err).__name__
 
 
 @dataclass
@@ -51,7 +63,7 @@ class HNapCoordinator(DataUpdateCoordinator[dict[str, bool]]):
             hass,
             _LOGGER,
             config_entry=entry,
-            name=DOMAIN,
+            name=f"{entry.title} ({entry.data[CONF_HOST]})",
             update_interval=timedelta(seconds=30),
         )
         self.entry = entry
@@ -63,16 +75,19 @@ class HNapCoordinator(DataUpdateCoordinator[dict[str, bool]]):
         try:
             data = await self._async_poll_device()
         except _CONNECTION_ERRORS as err:
-            _LOGGER.debug("HNAP poll failed (%s); retrying once", err)
+            _LOGGER.debug(
+                "%s: poll failed (%s); retrying once", self.name, describe_error(err)
+            )
             try:
                 data = await self._async_poll_device()
             except _CONNECTION_ERRORS as retry_err:
                 self._async_mark_connection_lost(retry_err)
-                raise UpdateFailed(retry_err) from retry_err
-            _LOGGER.debug("HNAP device recovered after retrying the poll")
+                raise UpdateFailedUnreachable(describe_error(retry_err)) from retry_err
+            _LOGGER.debug("%s: poll succeeded on retry", self.name)
 
         if self._connection_issue_created:
-            _LOGGER.info("Connection to HNAP device restored")
+            # The coordinator itself logs the recovery at info level.
+            _LOGGER.debug("%s: connection restored; clearing repair issue", self.name)
             async_delete_issue(
                 self.hass,
                 DOMAIN,
@@ -91,10 +106,11 @@ class HNapCoordinator(DataUpdateCoordinator[dict[str, bool]]):
         return data
 
     def _async_mark_connection_lost(self, err: Exception) -> None:
-        if self.connected:
-            _LOGGER.warning("Lost connection to HNAP device: %s", err)
-        else:
-            _LOGGER.debug("HNAP device remains unavailable: %s", err)
+        # The coordinator itself logs the first failure once; this traces
+        # every failed retry.
+        _LOGGER.debug(
+            "%s: retry failed (%s); device unavailable", self.name, describe_error(err)
+        )
         self.connected = False
         self._connection_issue_created = True
         async_create_issue(

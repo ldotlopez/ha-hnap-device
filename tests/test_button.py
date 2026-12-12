@@ -25,7 +25,9 @@ def _button(reboot=None, last_update_success=False):
     device = Mock()
     device.reboot = reboot or AsyncMock()
     coordinator = SimpleNamespace(
-        device=device, last_update_success=last_update_success
+        device=device,
+        last_update_success=last_update_success,
+        name="Siren (h)",
     )
     button = HNapRebootButton.__new__(HNapRebootButton)
     button.coordinator = coordinator

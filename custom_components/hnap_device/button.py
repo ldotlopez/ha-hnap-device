@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import _CONNECTION_ERRORS, HNapConfigEntry
+from .coordinator import _CONNECTION_ERRORS, HNapConfigEntry, describe_error
 from .entity import HNapEntity
 
 
@@ -25,7 +25,7 @@ class HNapRebootButton(HNapEntity, ButtonEntity):
             await self.device.reboot()
         except _CONNECTION_ERRORS as err:
             raise HomeAssistantError(
-                f"Could not reboot the HNAP device: {err}"
+                f"Could not reboot {self.coordinator.name}: {describe_error(err)}"
             ) from err
 
 

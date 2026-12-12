@@ -22,7 +22,11 @@ from custom_components.hnap_device.config_flow import (
     validate_input,
 )
 from custom_components.hnap_device.const import CONF_PLATFORMS
-from custom_components.hnap_device.coordinator import HNapCoordinator
+from custom_components.hnap_device.coordinator import (
+    HNapCoordinator,
+    UpdateFailedUnreachable,
+    describe_error,
+)
 from custom_components.hnap_device.device import async_create_device
 
 
@@ -167,6 +171,7 @@ class TestAsyncDeviceFactory(unittest.IsolatedAsyncioTestCase):
 class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.coordinator = object.__new__(HNapCoordinator)
+        self.coordinator.name = "Siren (device.local)"
         self.coordinator.device = object.__new__(hnap.Siren)
         self.coordinator.device.device_type = hnap.DeviceType.SIREN
         self.coordinator.connected = False
@@ -225,6 +230,31 @@ class TestCoordinatorPolling(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.coordinator.connected)
         self.assertTrue(self.coordinator._connection_issue_created)
         create_issue.assert_called_once()
+
+    async def test_unreachable_error_describes_messageless_timeouts(self):
+        self.coordinator.device.is_playing = AsyncMock(
+            side_effect=[TimeoutError(), TimeoutError()]
+        )
+        self.coordinator.hass = Mock()
+        self.coordinator.entry = SimpleNamespace(entry_id="entry", data={})
+
+        with (
+            patch("custom_components.hnap_device.coordinator.async_create_issue"),
+            self.assertRaises(UpdateFailedUnreachable) as ctx,
+        ):
+            await self.coordinator._async_update_data()
+
+        self.assertEqual(str(ctx.exception), "TimeoutError")
+
+
+class TestDescribeError(unittest.TestCase):
+    def test_includes_type_and_message(self):
+        self.assertEqual(
+            describe_error(aiohttp.ClientError("refused")), "ClientError: refused"
+        )
+
+    def test_falls_back_to_type_without_message(self):
+        self.assertEqual(describe_error(TimeoutError()), "TimeoutError")
 
 
 class TestServiceCall(unittest.IsolatedAsyncioTestCase):

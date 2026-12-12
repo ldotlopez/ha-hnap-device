@@ -46,4 +46,7 @@ async def async_setup_entry(
     config_entry: HNapConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    _LOGGER.error("camera support is not implemented yet")
+    _LOGGER.warning(
+        "%s: camera entities are not supported yet; no camera entity was added",
+        config_entry.title,
+    )

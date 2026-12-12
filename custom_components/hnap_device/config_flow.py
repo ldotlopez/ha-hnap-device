@@ -43,6 +43,7 @@ from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .const import CONF_PLATFORMS, DEFAULT_USERNAME, DOMAIN
+from .coordinator import describe_error
 from .device import async_create_device, async_is_hnap_device
 
 _LOGGER = logging.getLogger(__name__)
@@ -81,7 +82,11 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
             TypeError,
             ValueError,
         ) as err:
-            _LOGGER.debug("Could not check for the Reboot action (%s)", err)
+            _LOGGER.debug(
+                "%s: could not check for the Reboot action (%s); no reboot button",
+                data[CONF_HOST],
+                describe_error(err),
+            )
             actions = []
     except hnap.AuthenticationError as err:
         raise InvalidAuth() from err
