@@ -29,7 +29,10 @@
   "config": {
     "flow_title": "{name}",
     "abort": {
-      "not_hnap_device": "El dispositivo descubierto no utiliza HNAP."
+      "not_hnap_device": "El dispositivo descubierto no utiliza HNAP.",
+      "missing_mac": "El dispositivo descubierto no ha indicado su direcci\u00f3n MAC.",
+      "no_host": "El dispositivo descubierto no ha indicado su direcci\u00f3n.",
+      "not_ipv4_address": "Solo se admiten direcciones IPv4."
     },
     "step": {
       "discovery_confirm": {

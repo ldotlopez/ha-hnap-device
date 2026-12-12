@@ -2,7 +2,10 @@
   "config": {
     "abort": {
       "already_configured": "Il Dispositivo \u00e8 gi\u00e0 configurato",
-      "not_hnap_device": "Il dispositivo rilevato non utilizza HNAP."
+      "not_hnap_device": "Il dispositivo rilevato non utilizza HNAP.",
+      "missing_mac": "Il dispositivo rilevato non ha indicato il suo indirizzo MAC.",
+      "no_host": "Il dispositivo rilevato non ha indicato il suo indirizzo.",
+      "not_ipv4_address": "Sono supportati solo indirizzi IPv4."
     },
     "error": {
       "cannot_connect": "Impossibile connettersi",

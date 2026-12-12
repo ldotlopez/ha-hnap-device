@@ -10,17 +10,6 @@
     "@ldotlopez"
   ],
   "config_flow": true,
-  "dhcp": [
-    {
-      "macaddress": "908D78*"
-    },
-    {
-      "macaddress": "B0C554*"
-    },
-    {
-      "registered_devices": true
-    }
-  ],
   "documentation": "https://github.com/ldotlopez/ha-hnap-device",
   "integration_type": "device",
   "iot_class": "local_polling",
@@ -28,5 +17,8 @@
   "requirements": [
     "hnap>=2.3.0,<3.0.0"
   ],
-  "version": "2026.12.5"
+  "version": "2026.12.5",
+  "zeroconf": [
+    "_dhnap._tcp.local."
+  ]
 }

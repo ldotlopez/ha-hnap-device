@@ -42,7 +42,10 @@
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
       "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
-      "not_hnap_device": "The discovered device does not speak HNAP."
+      "not_hnap_device": "The discovered device does not speak HNAP.",
+      "missing_mac": "The discovered device did not report its MAC address.",
+      "no_host": "The discovered device did not report its address.",
+      "not_ipv4_address": "Only IPv4 addresses are supported."
     },
     "error": {
       "unknown": "[%key:common::config_flow::error::unknown%]",
