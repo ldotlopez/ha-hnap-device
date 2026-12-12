@@ -30,6 +30,10 @@ The available entities depend on the device: motion sensors provide a motion sen
 
 Use the username and password configured on the device. The device must be reachable from Home Assistant on the local network.
 
+### Discovery
+
+Home Assistant may discover D-Link devices on the network through SSDP. Confirm a discovered device by entering its username and password. The discovery matcher covers all D-Link UPnP devices, so ignore discoveries of D-Link equipment that does not speak HNAP (routers, for example).
+
 ## Connection status and troubleshooting
 
 If a device becomes unreachable, its device entities show as unavailable while
