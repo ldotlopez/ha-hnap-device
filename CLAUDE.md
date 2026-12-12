@@ -12,7 +12,7 @@ The integration also registers a device-targeted `hnap_device.call` service in `
 
 ## Development commands
 
-Use Python 3.14.2 or later for development; `.python-version` pins 3.14.2 (the Home Assistant version pinned in the dev group requires it). Keep the integration code compatible with Python 3.13, since `hacs.json` still supports Home Assistant 2026.2.0. `uv sync` installs the project’s development dependency group, including Home Assistant and pre-commit.
+Use Python 3.14.2 or later; `.python-version` pins 3.14.2. `hacs.json` requires Home Assistant 2026.12.0 or later (the coordinator uses `UpdateFailedUnreachable`), which itself requires Python 3.14.2, so no compatibility code for older Home Assistant or Python releases is needed. `uv sync` installs the project’s development dependency group, including Home Assistant and pre-commit.
 
 - Run configured lint/format and file checks: `uv run pre-commit run --all-files`
 - Run hooks on changed files: `uv run pre-commit run --files custom_components/hnap_device/<file>`

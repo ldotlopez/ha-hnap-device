@@ -14,12 +14,10 @@ from homeassistant.helpers.issue_registry import (
     async_create_issue,
     async_delete_issue,
 )
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-
-try:
-    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
-except ImportError:  # Older Home Assistant: unavailability is logged as an error.
-    UpdateFailedUnreachable = UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailedUnreachable,
+)
 
 from .const import DOMAIN, ISSUE_CONNECTION_LOST
 
