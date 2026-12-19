@@ -31,7 +31,7 @@ dev = [
     "numpy>=2.3,<3",
     "pyturbojpeg>=2.6,<3",
     # "black>=24.10.0",
-    "homeassistant==2026.12.2",
+    "homeassistant==2026.12.3",
     # "ipdb>=0.13.13",
     # "ipython>=8.31.0",
     # "isort>=6.0.0b2",
