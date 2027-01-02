@@ -336,7 +336,7 @@ class TestServiceCall(unittest.IsolatedAsyncioTestCase):
                 hass = Mock()
                 hass.config_entries.async_entries.return_value = [entry]
                 call = Mock()
-                call.data = {"method": "GetSiren"}
+                call.data = {"method": "GetSiren", "parameters": {}}
                 call.return_response = False
 
                 with (

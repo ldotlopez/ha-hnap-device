@@ -8,7 +8,7 @@ The config flow in `config_flow.py` creates devices through the async `hnap.Devi
 
 Discovery uses zeroconf only: `manifest.json` matches the `_dhnap._tcp.local.` service, whose TXT record gives the MAC (the unique ID, before any login) and `model_number` (the card title). `async_step_ssdp` (camera `hnap:NetworkCamera` announcements, MAC parsed from the `uuid:<mac>-h` USN) and `async_step_dhcp` (MAC prefixes, confirmed with an unauthenticated `GetDeviceSettings` that accepts a `GetDeviceSettingsResponse` or a `LoginResponse` challenge) are kept but disabled on purpose: their manifest matchers are removed and kept in each step's docstring. Do not delete them as dead code; re-enable one by restoring its matchers. All three set the MAC as unique ID, so a device found by several sources gets one flow. Use `python -m hnap.inspect` from the `hnap` library to collect data for a new device type.
 
-The integration also registers a device-targeted `hnap_device.call` service in `__init__.py`; keep its behavior and UI description in sync with `services.yaml`.
+The integration also registers a device-targeted, admin-only `hnap_device.call` service in `__init__.py` (admin-only because it can run any HNAP method; HACS review requirement), validated by `SERVICE_CALL_SCHEMA`; keep its behavior and UI description in sync with `services.yaml`.
 
 ## Development commands
 

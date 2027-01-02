@@ -8,6 +8,7 @@ call:
   description: >
     Call an HNAP method and optionally return its response. When targeting
     multiple devices, `results` contains one response per matching device.
+    Only administrators can use it.
 
   # Restrict targeting to entities provided by this integration.
   target:

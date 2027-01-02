@@ -21,6 +21,7 @@ from typing import Any
 
 import aiohttp
 import hnap
+import voluptuous as vol
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import (
@@ -47,14 +48,26 @@ from .entity import build_device_info
 
 _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+SERVICE_CALL_SCHEMA = cv.make_entity_service_schema(
+    {
+        vol.Required("method"): vol.All(cv.string, vol.Length(min=1)),
+        vol.Optional("parameters", default=dict): {cv.string: object},
+    }
+)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def _handle(call: ServiceCall) -> dict[str, list[Any]] | None:
         return await handle_service_call(hass, call)
 
-    hass.services.async_register(
-        DOMAIN, "call", _handle, supports_response=SupportsResponse.OPTIONAL
+    # Admin only: it can run any method, including Reboot and Set*.
+    service.async_register_admin_service(
+        hass,
+        DOMAIN,
+        "call",
+        _handle,
+        schema=SERVICE_CALL_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
     return True
 
@@ -164,7 +177,7 @@ async def handle_service_call(
         try:
             result = await entry.runtime_data.device.call(
                 call.data["method"],
-                **call.data.get("parameters", {}),
+                **call.data["parameters"],
             )
         except _CONNECTION_ERRORS as err:
             raise HomeAssistantError(
