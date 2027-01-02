@@ -103,9 +103,10 @@ results:
     # ...
 ```
 
-The method runs as given: methods such as `Set*` or `Reboot` change the
-device. Methods and their parameters vary by model; `GetDeviceSettings` lists
-the methods a device supports under `SOAPActions`.
+Only administrators can run this action; automations can use it too. The
+method runs as given: methods such as `Set*` or `Reboot` change the device.
+Methods and their parameters vary by model; `GetDeviceSettings` lists the
+methods a device supports under `SOAPActions`.
 
 ## Connection status and troubleshooting
 
